@@ -6,10 +6,10 @@ export const riskToleranceQuestions = [
     id: 1,
     question: "In general, how would your best friend describe you as a risk taker?",
     options: [
-      { value: 1, label: "A real gambler" },
+      { value: 1, label: "Willing to take high risk" },
       { value: 2, label: "Willing to take risks after completing adequate research" },
       { value: 3, label: "Cautious" },
-      { value: 4, label: "A real risk avoider" }
+      { value: 4, label: "A real risk adverse" }
     ]
   },
   {
