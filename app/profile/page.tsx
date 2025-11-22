@@ -76,7 +76,7 @@ export default function ProfilePage() {
             const { data: dbProfile } = await supabase
               .from('user_profiles')
               .select('*')
-              .eq('user_id', user.id)
+              .eq('id', user.id)
               .single()
 
             // Load risk assessment from database
@@ -172,7 +172,7 @@ export default function ProfilePage() {
       }
 
       const profileData = {
-        user_id: user.id,
+        id: user.id,
         email: user.email || '',
         ...profile,
         updated_at: new Date().toISOString()
@@ -180,7 +180,7 @@ export default function ProfilePage() {
 
       const { data: upsertedData, error: upsertError } = await supabase
         .from('user_profiles')
-        .upsert(profileData, { onConflict: 'user_id' })
+        .upsert(profileData, { onConflict: 'id' })
         .select()
         .single()
 

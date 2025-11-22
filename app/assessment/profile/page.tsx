@@ -65,7 +65,7 @@ export default function ProfileAssessmentPage() {
           const { error } = await supabase
             .from('user_profiles')
             .upsert({
-              user_id: user.id,
+              id: user.id,
               ...data,
               updated_at: new Date().toISOString()
             })

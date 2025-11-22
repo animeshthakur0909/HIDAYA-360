@@ -289,9 +289,14 @@ export default function ProductsPage() {
     }
   }
 
+  // Filter out recommended products from the main list if they are being shown
+  const displayProducts = showRecommended && recommendedProducts.length > 0
+    ? filteredProducts.filter(p => !recommendedProducts.some(rp => rp.id === p.id))
+    : filteredProducts
+
   // Pagination
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage)
-  const paginatedProducts = filteredProducts.slice(
+  const totalPages = Math.ceil(displayProducts.length / itemsPerPage)
+  const paginatedProducts = displayProducts.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   )
@@ -523,7 +528,7 @@ export default function ProductsPage() {
                   onPageChange={setCurrentPage}
                 />
               </>
-            ) : (
+            ) : filteredProducts.length === 0 ? (
               <div className="bg-white p-12 rounded-lg shadow-lg text-center">
                 <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -537,7 +542,7 @@ export default function ProductsPage() {
                   Clear Filters
                 </button>
               </div>
-            )}
+            ) : null}
 
             <SelectedProductsSummary
               selectedProducts={selectedProducts}
