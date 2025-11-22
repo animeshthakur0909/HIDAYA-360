@@ -13,9 +13,57 @@ export default function Navigation() {
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // Check for user in sessionStorage
-    const name = sessionStorage.getItem('userName')
-    setUserName(name)
+    // Check current auth state
+    const checkAuthState = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (session?.user) {
+        // User is authenticated via Supabase
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('full_name')
+          .eq('id', session.user.id)
+          .single()
+        
+        const name = profile?.full_name || session.user.email?.split('@')[0] || 'User'
+        setUserName(name)
+        sessionStorage.setItem('userName', name)
+        sessionStorage.setItem('userEmail', session.user.email || '')
+      } else {
+        // Fall back to sessionStorage for non-authenticated users
+        const name = sessionStorage.getItem('userName')
+        setUserName(name)
+      }
+    }
+
+    checkAuthState()
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('Auth state changed:', event, session?.user?.email)
+      
+      if (event === 'SIGNED_IN' && session?.user) {
+        // User just signed in
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('full_name')
+          .eq('id', session.user.id)
+          .single()
+        
+        const name = profile?.full_name || session.user.email?.split('@')[0] || 'User'
+        setUserName(name)
+        sessionStorage.setItem('userName', name)
+        sessionStorage.setItem('userEmail', session.user.email || '')
+      } else if (event === 'SIGNED_OUT') {
+        // User signed out
+        setUserName(null)
+        sessionStorage.clear()
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {

@@ -42,12 +42,22 @@ export default function LoginPage() {
         if (data.user) {
           // Supabase login success
           console.log('Login successful:', data.user.id)
-          sessionStorage.setItem('userEmail', formData.email)
-          sessionStorage.setItem('userName', data.user.email?.split('@')[0] || 'User')
           
-          // Wait a bit for session to be established
+          // Fetch user profile for full name
+          const { data: profile } = await supabase
+            .from('user_profiles')
+            .select('full_name')
+            .eq('id', data.user.id)
+            .single()
+          
+          const userName = profile?.full_name || data.user.email?.split('@')[0] || 'User'
+          sessionStorage.setItem('userEmail', formData.email)
+          sessionStorage.setItem('userName', userName)
+          
+          // Wait a bit for session to be established and auth state to propagate
           await new Promise(resolve => setTimeout(resolve, 500))
           router.push('/profile')
+          router.refresh() // Force router refresh to update navigation
         } else {
           throw new Error('Login failed - no user returned')
         }
@@ -104,6 +114,7 @@ export default function LoginPage() {
             console.log('Session created, redirecting...')
             await new Promise(resolve => setTimeout(resolve, 500))
             router.push('/profile')
+            router.refresh() // Force router refresh to update navigation
           } else {
             // Email confirmation required
             setError('✓ Account created! Please check your email to confirm your account before signing in.')

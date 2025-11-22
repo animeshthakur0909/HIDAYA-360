@@ -59,119 +59,74 @@ export default function ProfilePage() {
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        // Check sessionStorage first
-        const userName = sessionStorage.getItem('userName')
-        const userEmail = sessionStorage.getItem('userEmail')
-        const storedProfile = sessionStorage.getItem('userProfile')
-        const storedRiskLevel = sessionStorage.getItem('riskLevel')
-        const storedRiskScore = sessionStorage.getItem('riskScore')
+        // First check Supabase authentication
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
         
-        let initialProfile = {
-          full_name: userName || '',
-          phone: '',
-          age_group: '',
-          experience_level: '',
-          time_horizon: '',
-          income_need: '',
-          life_stage: '',
-          is_islamic_compliant: false,
-        }
-
-        if (storedProfile) {
-          const parsedProfile = JSON.parse(storedProfile)
-          initialProfile = { ...initialProfile, ...parsedProfile }
-          setProfileCompleted(true)
-        }
-
-        if (storedRiskLevel) {
-          setRiskAssessmentCompleted(true)
-          setRiskLevel(storedRiskLevel)
-          setRiskScore(storedRiskScore ? parseInt(storedRiskScore) : null)
-        }
-
-        setProfile(initialProfile)
-
-        // Try to load from Supabase if configured
-        try {
-          const { data: { user }, error: authError } = await supabase.auth.getUser()
+        if (session?.user && !sessionError) {
+          // User is authenticated with Supabase
+          setIsAuthenticated(true)
+          setUserId(session.user.id)
           
-          if (user && !authError) {
-            setIsAuthenticated(true)
-            setUserId(user.id)
-            
-            // Load profile from database
-            const { data: dbProfile } = await supabase
-              .from('user_profiles')
-              .select('*')
-              .eq('id', user.id)
-              .single()
+          // Load profile from database
+          const { data: dbProfile } = await supabase
+            .from('user_profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single()
 
-            // Load risk assessment from database
-            const { data: assessments } = await supabase
-              .from('risk_assessments')
-              .select('*')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(1)
+          // Load risk assessment from database
+          const { data: assessments } = await supabase
+            .from('risk_assessments')
+            .select('*')
+            .eq('user_id', session.user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
 
-            const { data: packages } = await supabase
-              .from('product_packages')
-              .select('*')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
+          const { data: packages } = await supabase
+            .from('product_packages')
+            .select('*')
+            .eq('user_id', session.user.id)
+            .order('created_at', { ascending: false })
 
-            if (dbProfile) {
-              setUserData({ profile: dbProfile, packages })
-              setProfile({
-                full_name: dbProfile.full_name || '',
-                phone: dbProfile.phone || '',
-                age_group: dbProfile.age_group || '',
-                experience_level: dbProfile.experience_level || '',
-                time_horizon: dbProfile.time_horizon || '',
-                income_need: dbProfile.income_need || '',
-                life_stage: dbProfile.life_stage || '',
-                is_islamic_compliant: dbProfile.is_islamic_compliant || false,
-              })
-              setProfileCompleted(true)
-            } else {
-              setUserData({ 
-                profile: { 
-                  email: userEmail || user.email,
-                  ...initialProfile
-                } 
-              })
-            }
-
-            if (assessments && assessments.length > 0) {
-              setRiskAssessmentCompleted(true)
-              setRiskLevel(assessments[0].risk_level)
-              setRiskScore(assessments[0].risk_score)
-              sessionStorage.setItem('riskLevel', assessments[0].risk_level)
-              sessionStorage.setItem('riskScore', assessments[0].risk_score.toString())
-            }
-          } else {
-            setIsAuthenticated(false)
-            setUserData({ 
-              profile: { 
-                email: userEmail,
-                ...initialProfile
-              }
+          if (dbProfile) {
+            setUserData({ profile: dbProfile, packages })
+            setProfile({
+              full_name: dbProfile.full_name || '',
+              phone: dbProfile.phone || '',
+              age_group: dbProfile.age_group || '',
+              experience_level: dbProfile.experience_level || '',
+              time_horizon: dbProfile.time_horizon || '',
+              income_need: dbProfile.income_need || '',
+              life_stage: dbProfile.life_stage || '',
+              is_islamic_compliant: dbProfile.is_islamic_compliant || false,
             })
+            setProfileCompleted(true)
+            
+            // Sync to sessionStorage
+            sessionStorage.setItem('userName', dbProfile.full_name || session.user.email?.split('@')[0] || 'User')
+            sessionStorage.setItem('userEmail', session.user.email || '')
+            sessionStorage.setItem('userProfile', JSON.stringify(dbProfile))
           }
-        } catch (dbError) {
-          console.log('Supabase error, using sessionStorage:', dbError)
-          setIsAuthenticated(false)
-          setUserData({ 
-            profile: { 
-              email: userEmail,
-              ...initialProfile
-            }
-          })
+
+          if (assessments && assessments.length > 0) {
+            setRiskAssessmentCompleted(true)
+            setRiskLevel(assessments[0].risk_level)
+            setRiskScore(assessments[0].risk_score)
+            sessionStorage.setItem('riskLevel', assessments[0].risk_level)
+            sessionStorage.setItem('riskScore', assessments[0].risk_score.toString())
+          }
+          
+          setLoading(false)
+        } else {
+          // No Supabase session - redirect to login
+          console.log('No authenticated session, redirecting to login')
+          setLoading(false)
+          router.push('/login')
         }
       } catch (error) {
         console.error('Error loading profile:', error)
-      } finally {
         setLoading(false)
+        router.push('/login')
       }
     }
 
