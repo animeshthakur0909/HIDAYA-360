@@ -298,43 +298,313 @@ export default function ProductsPage() {
   const handleSelectStrategy = (strategyId: string) => {
     setSelectedStrategy(strategyId)
     
-    // Map strategy allocations to product types based on percentages
-    const strategyAllocations: Record<string, Record<string, number>> = {
-      'risk': { Stocks: 35, ETFs: 25, Bonds: 10, CryptoNFTs: 7, Options: 5, Metals: 4, Gold: 5, ESG: 4, REITs: 3, HedgeFunds: 1, FX: 1 },
-      'time': { Stocks: 35, ETFs: 25, Bonds: 15, CryptoNFTs: 5, Options: 5, Metals: 4, Gold: 4, ESG: 5, REITs: 5, HedgeFunds: 1, FX: 1 },
-      'income': { Stocks: 20, ETFs: 20, Bonds: 35, CryptoNFTs: 1, Options: 3, Metals: 4, Gold: 5, ESG: 6, REITs: 4, HedgeFunds: 1, FX: 1 },
-      'life': { Stocks: 25, ETFs: 25, Bonds: 25, CryptoNFTs: 3, Options: 3, Metals: 4, Gold: 5, ESG: 5, REITs: 3, HedgeFunds: 1, FX: 1 }
+    // Create mock products based on strategy
+    const mockProductsByStrategy: Record<string, ProductWithLogo[]> = {
+      'risk': [
+        {
+          id: 'mock-aggressive-1',
+          product_code: 'AGG-GROWTH-001',
+          name: 'Global Tech Growth ETF',
+          type: 'etf',
+          asset_class: 'etfs',
+          description: 'High-growth technology sector ETF focusing on innovative companies with strong market positions.',
+          expectedReturn: '12-18%',
+          riskLevel: 'high',
+          target_risk_profile: 'aggressive',
+          minimumInvestment: 1000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-aggressive-2',
+          product_code: 'AGG-EMRG-002',
+          name: 'Emerging Markets Equity Fund',
+          type: 'stock',
+          asset_class: 'stocks',
+          description: 'Aggressive growth fund investing in high-potential emerging market equities.',
+          expectedReturn: '10-15%',
+          riskLevel: 'high',
+          target_risk_profile: 'aggressive',
+          minimumInvestment: 5000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-aggressive-3',
+          product_code: 'AGG-CRYPTO-003',
+          name: 'Digital Assets Portfolio',
+          type: 'crypto',
+          asset_class: 'crypto_nfts',
+          description: 'Diversified portfolio of leading cryptocurrencies and blockchain assets.',
+          expectedReturn: '15-25%',
+          riskLevel: 'high',
+          target_risk_profile: 'aggressive',
+          minimumInvestment: 500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-aggressive-4',
+          product_code: 'AGG-TECH-004',
+          name: 'AI & Innovation Fund',
+          type: 'stock',
+          asset_class: 'stocks',
+          description: 'Focused on artificial intelligence, robotics, and next-generation technology companies.',
+          expectedReturn: '14-20%',
+          riskLevel: 'high',
+          target_risk_profile: 'aggressive',
+          minimumInvestment: 2500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ],
+      'time': [
+        {
+          id: 'mock-time-1',
+          product_code: 'TIME-BAL-001',
+          name: 'Target Date 2045 Fund',
+          type: 'etf',
+          asset_class: 'etfs',
+          description: 'Balanced portfolio automatically adjusting allocation as target retirement date approaches.',
+          expectedReturn: '7-10%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 1000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-time-2',
+          product_code: 'TIME-DIV-002',
+          name: 'Dividend Growth Portfolio',
+          type: 'stock',
+          asset_class: 'stocks',
+          description: 'Long-term dividend-paying stocks with consistent growth history.',
+          expectedReturn: '6-9%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 3000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-time-3',
+          product_code: 'TIME-BOND-003',
+          name: 'Long-Term Bond Fund',
+          type: 'bond',
+          asset_class: 'bonds',
+          description: 'High-quality government and corporate bonds with maturities of 10+ years.',
+          expectedReturn: '4-6%',
+          riskLevel: 'below-average',
+          target_risk_profile: 'conservative',
+          minimumInvestment: 2000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-time-4',
+          product_code: 'TIME-REIT-004',
+          name: 'Real Estate Investment Trust',
+          type: 'reits',
+          asset_class: 'reits',
+          description: 'Diversified portfolio of income-generating real estate properties.',
+          expectedReturn: '7-11%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 2500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ],
+      'income': [
+        {
+          id: 'mock-income-1',
+          product_code: 'INC-BOND-001',
+          name: 'High-Yield Corporate Bond Fund',
+          type: 'bond',
+          asset_class: 'bonds',
+          description: 'Investment-grade corporate bonds providing steady income with moderate risk.',
+          expectedReturn: '5-7%',
+          riskLevel: 'below-average',
+          target_risk_profile: 'conservative',
+          minimumInvestment: 5000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-income-2',
+          product_code: 'INC-DIV-002',
+          name: 'Monthly Dividend Income Portfolio',
+          type: 'stock',
+          asset_class: 'stocks',
+          description: 'Blue-chip dividend stocks providing consistent monthly income distributions.',
+          expectedReturn: '5-8%',
+          riskLevel: 'below-average',
+          target_risk_profile: 'conservative',
+          minimumInvestment: 3000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-income-3',
+          product_code: 'INC-REIT-003',
+          name: 'Commercial REIT Income Fund',
+          type: 'reits',
+          asset_class: 'reits',
+          description: 'Commercial real estate properties generating stable rental income.',
+          expectedReturn: '6-9%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 4000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-income-4',
+          product_code: 'INC-MUN-004',
+          name: 'Tax-Free Municipal Bond Fund',
+          type: 'bond',
+          asset_class: 'bonds',
+          description: 'Tax-advantaged municipal bonds for income-focused investors.',
+          expectedReturn: '3-5%',
+          riskLevel: 'low',
+          target_risk_profile: 'ultra-conservative',
+          minimumInvestment: 2500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ],
+      'life': [
+        {
+          id: 'mock-life-1',
+          product_code: 'LIFE-BAL-001',
+          name: 'Lifecycle Balanced Fund',
+          type: 'etf',
+          asset_class: 'etfs',
+          description: 'Professionally managed balanced portfolio adjusted for your life stage.',
+          expectedReturn: '6-9%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 2000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-life-2',
+          product_code: 'LIFE-ESG-002',
+          name: 'Sustainable Impact Portfolio',
+          type: 'esg',
+          asset_class: 'esg',
+          description: 'ESG-focused investments aligned with environmental and social values.',
+          expectedReturn: '7-10%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 1500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-life-3',
+          product_code: 'LIFE-GLBL-003',
+          name: 'Global Diversified Index',
+          type: 'etf',
+          asset_class: 'stocks',
+          description: 'Broad market exposure across global equities for long-term growth.',
+          expectedReturn: '8-11%',
+          riskLevel: 'moderate',
+          target_risk_profile: 'moderate',
+          minimumInvestment: 1000,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 'mock-life-4',
+          product_code: 'LIFE-GOLD-004',
+          name: 'Precious Metals Protection Fund',
+          type: 'gold',
+          asset_class: 'gold',
+          description: 'Gold and precious metals for portfolio diversification and wealth preservation.',
+          expectedReturn: '4-7%',
+          riskLevel: 'below-average',
+          target_risk_profile: 'conservative',
+          minimumInvestment: 2500,
+          logo_url: undefined,
+          is_islamic_compliant: false,
+          is_active: true,
+          display_order: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ]
     }
     
-    const allocation = strategyAllocations[strategyId]
+    // Set mock products for selected strategy
+    const mockProducts = mockProductsByStrategy[strategyId] || []
+    setFilteredProducts(mockProducts)
     
-    // Clear filters and set based on strategy
+    // Clear other filters
     setSelectedType('all')
     setSelectedRiskLevels([])
-    setIslamicOnly(false)
-    
-    // Determine primary asset type based on highest allocation
-    const sortedAllocation = Object.entries(allocation)
-      .sort(([_, a], [__, b]) => b - a)
-    
-    const topAsset = sortedAllocation[0][0]
-    const assetTypeMap: Record<string, ProductType> = {
-      'Stocks': 'stock',
-      'ETFs': 'etf',
-      'Bonds': 'bond',
-      'CryptoNFTs': 'crypto',
-      'Options': 'options',
-      'Metals': 'metals',
-      'Gold': 'gold',
-      'ESG': 'esg',
-      'REITs': 'reits',
-      'HedgeFunds': 'hedge_fund',
-      'FX': 'fx'
-    }
-    
-    if (assetTypeMap[topAsset]) {
-      setSelectedType(assetTypeMap[topAsset])
-    }
   }
 
   // Filter out recommended products from the main list if they are being shown

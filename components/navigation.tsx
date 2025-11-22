@@ -53,11 +53,11 @@ export default function Navigation() {
         <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <Image 
-              src="/logo.png" 
-              alt="Hidaya 360" 
+              src="/logo_inaya.png" 
+              alt="Inaya" 
               width={240} 
               height={80} 
-              className="h-12 w-auto"
+              className="h-8 w-auto"
               priority
             />
           </Link>
