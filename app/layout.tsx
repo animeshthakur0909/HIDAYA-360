@@ -6,8 +6,11 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "InAIA Financial - Smart Investment Planning",
-  description: "Personalized financial planning and investment solutions powered by AI-driven risk assessment",
+  title: "Hidaya 360 - Islamic Investment Planning",
+  description: "Personalized Shariah-compliant financial planning and investment solutions with AI-driven risk assessment",
+  icons: {
+    icon: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({

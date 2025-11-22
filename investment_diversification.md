@@ -20,5 +20,3 @@ This document defines the asset allocation percentages based on different profil
 | **Life Stage** | Early Career | 35% | 25% | 15% | 5% | 5% | 3% | 2% | 5% | 3% | 1% | 1% |
 | **Life Stage** | Mid Career | 25% | 25% | 25% | 3% | 3% | 4% | 5% | 5% | 3% | 1% | 1% |
 | **Life Stage** | Retiring | 10% | 15% | 45% | 0% | 2% | 6% | 10% | 3% | 4% | 3% | 2% |
-
-

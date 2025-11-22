@@ -128,10 +128,10 @@ export default function LoginPage() {
           <div className="flex justify-center mb-6">
             <Image 
               src="/logo.png" 
-              alt="InAIA Financial" 
-              width={200} 
-              height={60} 
-              className="h-16 w-auto"
+              alt="Hidaya 360" 
+              width={250} 
+              height={100} 
+              className="h-20 w-auto mx-auto mb-6"
               priority
             />
           </div>

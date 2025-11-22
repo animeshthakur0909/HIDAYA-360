@@ -75,10 +75,10 @@ export default function LandingPage() {
           <div className="flex justify-center mb-6">
             <Image 
               src="/logo.png" 
-              alt="InAIA Financial" 
-              width={300} 
-              height={100} 
-              className="h-24 w-auto"
+              alt="Hidaya 360" 
+              width={350} 
+              height={120} 
+              className="h-28 w-auto"
               priority
             />
           </div>

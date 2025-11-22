@@ -54,10 +54,10 @@ export default function Navigation() {
           <Link href="/" className="flex items-center gap-2">
             <Image 
               src="/logo.png" 
-              alt="InAIA Financial" 
-              width={120} 
-              height={40} 
-              className="h-8 w-auto"
+              alt="Hidaya 360" 
+              width={240} 
+              height={80} 
+              className="h-12 w-auto"
               priority
             />
           </Link>

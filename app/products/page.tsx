@@ -10,6 +10,7 @@ import ProductCard from './components/ProductCard'
 import ProductModal from './components/ProductModal'
 import Pagination from './components/Pagination'
 import SelectedProductsSummary from './components/SelectedProductsSummary'
+import StrategySelector from './components/StrategySelector'
 import { supabase } from '@/lib/supabase/client'
 
 interface UserProfile {
@@ -37,6 +38,8 @@ export default function ProductsPage() {
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([])
   const [loadingPerformance, setLoadingPerformance] = useState(false)
   const [showRecommended, setShowRecommended] = useState(true)
+  const [activeTab, setActiveTab] = useState<'browse' | 'strategy'>('browse')
+  const [selectedStrategy, setSelectedStrategy] = useState<string | null>(null)
 
   // Filters
   const [selectedRiskLevels, setSelectedRiskLevels] = useState<RiskLevel[]>([])
@@ -108,7 +111,10 @@ export default function ProductsPage() {
     }
 
     if (selectedType !== 'all') {
-      filtered = filtered.filter(p => p.type === selectedType)
+      filtered = filtered.filter(p => {
+        const assetClass = p.asset_class?.toLowerCase()
+        return assetClass === selectedType
+      })
     }
 
     filtered = filtered.filter(p =>
@@ -289,6 +295,48 @@ export default function ProductsPage() {
     }
   }
 
+  const handleSelectStrategy = (strategyId: string) => {
+    setSelectedStrategy(strategyId)
+    
+    // Map strategy allocations to product types based on percentages
+    const strategyAllocations: Record<string, Record<string, number>> = {
+      'risk': { Stocks: 35, ETFs: 25, Bonds: 10, CryptoNFTs: 7, Options: 5, Metals: 4, Gold: 5, ESG: 4, REITs: 3, HedgeFunds: 1, FX: 1 },
+      'time': { Stocks: 35, ETFs: 25, Bonds: 15, CryptoNFTs: 5, Options: 5, Metals: 4, Gold: 4, ESG: 5, REITs: 5, HedgeFunds: 1, FX: 1 },
+      'income': { Stocks: 20, ETFs: 20, Bonds: 35, CryptoNFTs: 1, Options: 3, Metals: 4, Gold: 5, ESG: 6, REITs: 4, HedgeFunds: 1, FX: 1 },
+      'life': { Stocks: 25, ETFs: 25, Bonds: 25, CryptoNFTs: 3, Options: 3, Metals: 4, Gold: 5, ESG: 5, REITs: 3, HedgeFunds: 1, FX: 1 }
+    }
+    
+    const allocation = strategyAllocations[strategyId]
+    
+    // Clear filters and set based on strategy
+    setSelectedType('all')
+    setSelectedRiskLevels([])
+    setIslamicOnly(false)
+    
+    // Determine primary asset type based on highest allocation
+    const sortedAllocation = Object.entries(allocation)
+      .sort(([_, a], [__, b]) => b - a)
+    
+    const topAsset = sortedAllocation[0][0]
+    const assetTypeMap: Record<string, ProductType> = {
+      'Stocks': 'stock',
+      'ETFs': 'etf',
+      'Bonds': 'bond',
+      'CryptoNFTs': 'crypto',
+      'Options': 'options',
+      'Metals': 'metals',
+      'Gold': 'gold',
+      'ESG': 'esg',
+      'REITs': 'reits',
+      'HedgeFunds': 'hedge_fund',
+      'FX': 'fx'
+    }
+    
+    if (assetTypeMap[topAsset]) {
+      setSelectedType(assetTypeMap[topAsset])
+    }
+  }
+
   // Filter out recommended products from the main list if they are being shown
   const displayProducts = showRecommended && recommendedProducts.length > 0
     ? filteredProducts.filter(p => !recommendedProducts.some(rp => rp.id === p.id))
@@ -380,6 +428,32 @@ export default function ProductsPage() {
           )}
         </div>
 
+        {/* Tabs */}
+        <div className="mb-6">
+          <div className="flex gap-2 border-b border-gray-200">
+            <button
+              onClick={() => setActiveTab('browse')}
+              className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+                activeTab === 'browse'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Browse Products
+            </button>
+            <button
+              onClick={() => setActiveTab('strategy')}
+              className={`px-6 py-3 font-semibold transition-colors border-b-2 ${
+                activeTab === 'strategy'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Strategy-Based Selection
+            </button>
+          </div>
+        </div>
+
         {/* Product Modal */}
         {showModal && selectedProduct && (
           <ProductModal
@@ -392,7 +466,99 @@ export default function ProductsPage() {
           />
         )}
 
-        <div className="grid lg:grid-cols-4 gap-6">
+        {activeTab === 'strategy' ? (
+          /* Strategy View */
+          <div className="space-y-6">
+            <StrategySelector
+              selectedStrategy={selectedStrategy}
+              onSelectStrategy={handleSelectStrategy}
+              riskLevel={riskLevel}
+              timeHorizon={userProfile?.time_horizon}
+              incomeNeed={userProfile?.income_need}
+              lifeStage={userProfile?.life_stage}
+            />
+
+            {selectedStrategy && (
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-4">
+                  Products for {selectedStrategy.charAt(0).toUpperCase() + selectedStrategy.slice(1)}-Based Strategy
+                </h3>
+                
+                {filteredProducts.length > 0 ? (
+                  <>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                      {filteredProducts.slice(0, 6).map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          isSelected={selectedProducts.has(product.id)}
+                          onToggleSelection={toggleProduct}
+                          onViewDetails={handleViewDetails}
+                        />
+                      ))}
+                    </div>
+                    
+                    {filteredProducts.length > 6 && (
+                      <div className="text-center">
+                        <button
+                          onClick={() => setActiveTab('browse')}
+                          className="text-primary-600 hover:text-primary-700 font-semibold"
+                        >
+                          View all {filteredProducts.length} products →
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-gray-600 text-center py-8">
+                    No products match this strategy. Try adjusting your filters.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <SelectedProductsSummary
+              selectedProducts={selectedProducts}
+              allProducts={allProducts}
+              saving={saving}
+              onContinue={handleContinue}
+            />
+          </div>
+        ) : (
+          /* Browse View */
+          <div className="grid lg:grid-cols-4 gap-6">
+          {/* Strategy Badge */}
+          {selectedStrategy && (
+            <div className="lg:col-span-4 mb-4">
+              <div className="bg-gradient-to-r from-primary-50 to-primary-100 border-2 border-primary-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <svg className="w-6 h-6 text-primary-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M10 2a8 8 0 100 16 8 8 0 000-16zM9 9a1 1 0 012 0v4a1 1 0 11-2 0V9zm1-5a1 1 0 100 2 1 1 0 000-2z" />
+                    </svg>
+                    <div>
+                      <span className="text-primary-900 font-semibold">
+                        Viewing products for: {selectedStrategy.charAt(0).toUpperCase() + selectedStrategy.slice(1)}-Based Strategy
+                      </span>
+                      <p className="text-sm text-primary-700">
+                        Products are filtered to match your selected investment strategy allocation
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setSelectedStrategy(null)
+                      setSelectedType('all')
+                    }}
+                    className="text-primary-600 hover:text-primary-800 font-semibold text-sm"
+                  >
+                    Clear Strategy
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {/* Filters Sidebar */}
           <div className="lg:col-span-1">
             <ProductFilters
@@ -552,6 +718,7 @@ export default function ProductsPage() {
             />
           </div>
         </div>
+        )}
       </div>
     </div>
   )
