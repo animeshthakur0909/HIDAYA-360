@@ -70,6 +70,14 @@ export function StepCard({ step, register, control, errors }: StepCardProps) {
                 {...register(field.name)}
                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
               />
+            ) : field.type === 'number' ? (
+              <input
+                type="number"
+                step="0.01"
+                placeholder={field.placeholder}
+                {...register(field.name, { valueAsNumber: true })}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
             ) : field.type === 'radio' || field.type === 'boolean' ? (
               <Controller
                 name={field.name}

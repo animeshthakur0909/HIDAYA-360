@@ -16,6 +16,16 @@ export const profilingSchema = z.object({
   income_need: IncomeNeedEnum,
   time_horizon: TimeHorizonEnum,
   experience_level: ExperienceLevelEnum,
+  // Advanced financial profile fields (optional)
+  has_specific_goal: z.boolean().optional(),
+  monthly_income: z.number().min(0).optional(),
+  liquid_assets: z.number().min(0).optional(),
+  total_debt: z.number().min(0).optional(),
+  primary_goal: z.string().optional(),
+  goal_amount: z.number().min(0).optional(),
+  goal_timeline: z.number().min(1).optional(),
+  monthly_investment: z.number().min(0).optional(),
+  expected_return: z.number().min(0).max(100).optional(),
 })
 
 export type ProfilingFormData = z.infer<typeof profilingSchema>
@@ -26,7 +36,7 @@ export type QuestionOption = {
   description?: string
 }
 
-export type QuestionType = 'text' | 'email' | 'tel' | 'radio' | 'boolean'
+export type QuestionType = 'text' | 'email' | 'tel' | 'radio' | 'boolean' | 'number'
 
 export type QuestionField = {
   name: keyof ProfilingFormData
@@ -149,6 +159,91 @@ export const profilingSteps: ProfilingStep[] = [
           { label: "Stable (Moderate knowledge, some experience)", value: "STABLE" },
           { label: "Advanced (Good/Excellent understanding, significant experience)", value: "ADVANCED" }
         ]
+      }
+    ]
+  },
+  {
+    id: 6,
+    title: "Detailed Financial Goals",
+    description: "Optional: Share more details to get personalized recommendations",
+    fields: [
+      {
+        name: 'has_specific_goal',
+        label: "Do you have a specific investment target or projected outcome in mind?",
+        type: 'boolean',
+        options: [
+          { label: "Yes", value: true },
+          { label: "No", value: false }
+        ]
+      }
+    ]
+  },
+  {
+    id: 7,
+    title: "Income & Assets",
+    description: "Help us understand your financial situation",
+    fields: [
+      {
+        name: 'monthly_income',
+        label: "What is your average monthly income (after taxes)?",
+        type: 'number',
+        placeholder: "e.g., 3000"
+      },
+      {
+        name: 'liquid_assets',
+        label: "How much do you have in liquid savings or investments?",
+        type: 'number',
+        placeholder: "e.g., 10000"
+      },
+      {
+        name: 'total_debt',
+        label: "What is your total debt?",
+        type: 'number',
+        placeholder: "e.g., 5000"
+      }
+    ]
+  },
+  {
+    id: 8,
+    title: "Your Financial Goal",
+    description: "What are you investing for?",
+    fields: [
+      {
+        name: 'primary_goal',
+        label: "What is your primary financial or life goal?",
+        type: 'text',
+        placeholder: "e.g., buying a property, early retirement, education funding"
+      },
+      {
+        name: 'goal_amount',
+        label: "How much money do you need to achieve this goal?",
+        type: 'number',
+        placeholder: "e.g., 200000"
+      },
+      {
+        name: 'goal_timeline',
+        label: "In how many years would you like to achieve this goal?",
+        type: 'number',
+        placeholder: "e.g., 10"
+      }
+    ]
+  },
+  {
+    id: 9,
+    title: "Investment Capacity",
+    description: "Let's plan your investment strategy",
+    fields: [
+      {
+        name: 'monthly_investment',
+        label: "How much are you willing to invest each month toward your goal?",
+        type: 'number',
+        placeholder: "e.g., 500"
+      },
+      {
+        name: 'expected_return',
+        label: "What annual return would you expect from your investments? (%)",
+        type: 'number',
+        placeholder: "e.g., 7 (typically 4-8% for balanced portfolios)"
       }
     ]
   }

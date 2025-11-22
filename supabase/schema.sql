@@ -10,6 +10,16 @@ CREATE TABLE public.user_profiles (
   income_need TEXT CHECK (income_need IN ('HNWI', 'MODERATE_INCOME', 'LOW_ZERO_INCOME')),
   life_stage TEXT CHECK (life_stage IN ('EARLY_CAREER', 'MID_CAREER', 'RETIRING')),
   is_islamic_compliant BOOLEAN DEFAULT false,
+  -- Advanced financial profile fields
+  has_specific_goal BOOLEAN,
+  monthly_income NUMERIC(12, 2),
+  liquid_assets NUMERIC(12, 2),
+  total_debt NUMERIC(12, 2),
+  primary_goal TEXT,
+  goal_amount NUMERIC(12, 2),
+  goal_timeline INTEGER,
+  monthly_investment NUMERIC(12, 2),
+  expected_return NUMERIC(5, 2),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );

@@ -22,22 +22,50 @@ export default function ProfileAssessmentPage() {
     control,
     trigger,
     handleSubmit,
+    watch,
     formState: { errors }
   } = useForm<ProfilingFormData>({
     resolver: zodResolver(profilingSchema),
     mode: 'onChange'
   })
 
+  const hasSpecificGoal = watch('has_specific_goal')
   const totalSteps = profilingSteps.length
   const currentStepData = profilingSteps[currentStep - 1]
+
+  // Determine if current step should be skipped
+  const shouldSkipStep = (stepId: number): boolean => {
+    // Skip steps 7-9 if user doesn't have a specific goal
+    if (stepId >= 7 && stepId <= 9 && hasSpecificGoal === false) {
+      return true
+    }
+    return false
+  }
+
+  const getNextStep = (current: number): number => {
+    let next = current + 1
+    while (next <= totalSteps && shouldSkipStep(next)) {
+      next++
+    }
+    return next
+  }
+
+  const getPreviousStep = (current: number): number => {
+    let prev = current - 1
+    while (prev >= 1 && shouldSkipStep(prev)) {
+      prev--
+    }
+    return prev
+  }
 
   const handleNext = async () => {
     const currentFields = currentStepData.fields.map(f => f.name)
     const isStepValid = await trigger(currentFields)
     
     if (isStepValid) {
-      if (currentStep < totalSteps) {
-        setCurrentStep(currentStep + 1)
+      const nextStep = getNextStep(currentStep)
+      if (nextStep <= totalSteps) {
+        setCurrentStep(nextStep)
       } else {
         handleSubmit(onSubmit)()
       }
@@ -45,8 +73,9 @@ export default function ProfileAssessmentPage() {
   }
 
   const handlePrevious = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1)
+    const prevStep = getPreviousStep(currentStep)
+    if (prevStep >= 1) {
+      setCurrentStep(prevStep)
     }
   }
 
@@ -114,7 +143,7 @@ export default function ProfileAssessmentPage() {
             disabled={loading}
             className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {loading ? 'Processing...' : currentStep === totalSteps ? 'Complete Profile' : 'Next'}
+            {loading ? 'Processing...' : (getNextStep(currentStep) > totalSteps ? 'Complete Profile' : 'Next')}
           </button>
         </div>
       </form>

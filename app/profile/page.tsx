@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
+import PortfolioRecommendation from '../dashboard/components/PortfolioRecommendation'
 
 const RISK_OPTIONS = [
   { value: 'high', label: 'Ultra-Aggressive (High Tolerance)' },
@@ -408,6 +409,16 @@ export default function ProfilePage() {
               incomeNeed={profile.income_need}
               lifeStage={profile.life_stage}
             />
+          </div>
+        )}
+
+        {/* Portfolio Recommendation Card */}
+        {profileCompleted && (
+          <div className="mb-6">
+            <PortfolioRecommendation profile={{
+              ...profile,
+              ...userData?.profile
+            }} />
           </div>
         )}
 

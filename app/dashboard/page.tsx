@@ -12,11 +12,20 @@ export default function DashboardPage() {
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        // Try to get user from session storage first
+        // Try to get user profile from session storage first
+        const storedProfile = sessionStorage.getItem('userProfile')
         const userName = sessionStorage.getItem('userName')
         const userEmail = sessionStorage.getItem('userEmail')
         
-        if (userName) {
+        if (storedProfile) {
+          const profile = JSON.parse(storedProfile)
+          setUserData({ 
+            profile: { ...profile, full_name: profile.full_name || userName, email: profile.email || userEmail },
+            packages: []
+          })
+          setLoading(false)
+          return
+        } else if (userName) {
           setUserData({ 
             profile: { full_name: userName, email: userEmail },
             packages: []
@@ -110,38 +119,41 @@ export default function DashboardPage() {
           <p className="text-gray-600">Manage your investment portfolio</p>
         </div>
 
-        <div className="bg-white p-8 rounded-lg shadow-lg">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Investment Packages</h2>
-          {userData?.packages?.length > 0 ? (
-            <div className="space-y-4">
-              {userData.packages.map((pkg: any) => (
-                <div key={pkg.id} className="border p-4 rounded-lg">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="font-semibold text-lg">{pkg.package_type} Package</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                      pkg.status === 'signed' ? 'bg-green-100 text-green-800' :
-                      pkg.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                      'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {pkg.status.toUpperCase()}
-                    </span>
+        <div className="grid gap-6 mb-6">
+          {/* Investment Packages Card */}
+          <div className="bg-white p-8 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Investment Packages</h2>
+            {userData?.packages?.length > 0 ? (
+              <div className="space-y-4">
+                {userData.packages.map((pkg: any) => (
+                  <div key={pkg.id} className="border p-4 rounded-lg">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-semibold text-lg">{pkg.package_type} Package</span>
+                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                        pkg.status === 'signed' ? 'bg-green-100 text-green-800' :
+                        pkg.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {pkg.status.toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600">Created: {new Date(pkg.created_at).toLocaleDateString()}</p>
+                    <p className="text-sm text-gray-600">{pkg.products?.length || 0} products selected</p>
                   </div>
-                  <p className="text-sm text-gray-600">Created: {new Date(pkg.created_at).toLocaleDateString()}</p>
-                  <p className="text-sm text-gray-600">{pkg.products?.length || 0} products selected</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-600 mb-4">No investment packages yet. Start by taking the risk assessment!</p>
-              <a
-                href="/assessment"
-                className="inline-block bg-primary-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
-              >
-                Take Assessment
-              </a>
-            </div>
-          )}
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-gray-600 mb-4">No investment packages yet. Start by taking the risk assessment!</p>
+                <a
+                  href="/assessment"
+                  className="inline-block bg-primary-600 text-white py-2 px-6 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
+                >
+                  Take Assessment
+                </a>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
