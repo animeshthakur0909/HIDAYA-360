@@ -1,0 +1,553 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { RiskLevel, ProductType, ProductWithLogo, PerformanceData } from './types'
+import { getRiskLevelColor, getRiskLevelDisplay } from './utils'
+import { loadProducts, fetchPerformanceData, generateSimulatedData, saveProductPackage } from './services'
+import ProductFilters from './components/ProductFilters'
+import ProductCard from './components/ProductCard'
+import ProductModal from './components/ProductModal'
+import Pagination from './components/Pagination'
+import SelectedProductsSummary from './components/SelectedProductsSummary'
+import { supabase } from '@/lib/supabase/client'
+
+interface UserProfile {
+  age_group?: string
+  experience_level?: string
+  time_horizon?: string
+  income_need?: string
+  life_stage?: string
+  is_islamic_compliant?: boolean
+}
+
+export default function ProductsPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [riskLevel, setRiskLevel] = useState<RiskLevel | null>(null)
+  const [riskScore, setRiskScore] = useState<number | null>(null)
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
+  const [allProducts, setAllProducts] = useState<ProductWithLogo[]>([])
+  const [filteredProducts, setFilteredProducts] = useState<ProductWithLogo[]>([])
+  const [recommendedProducts, setRecommendedProducts] = useState<ProductWithLogo[]>([])
+  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set())
+  const [selectedProduct, setSelectedProduct] = useState<ProductWithLogo | null>(null)
+  const [showModal, setShowModal] = useState(false)
+  const [performanceData, setPerformanceData] = useState<PerformanceData[]>([])
+  const [loadingPerformance, setLoadingPerformance] = useState(false)
+  const [showRecommended, setShowRecommended] = useState(true)
+
+  // Filters
+  const [selectedRiskLevels, setSelectedRiskLevels] = useState<RiskLevel[]>([])
+  const [selectedType, setSelectedType] = useState<ProductType>('all')
+  const [minInvestment, setMinInvestment] = useState<number>(0)
+  const [maxInvestment, setMaxInvestment] = useState<number>(100000)
+  const [islamicOnly, setIslamicOnly] = useState<boolean>(false)
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 6
+
+  // Load user profile
+  useEffect(() => {
+    const loadUserProfile = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        
+        if (user) {
+          const { data, error } = await supabase
+            .from('user_profiles')
+            .select('age_group, experience_level, time_horizon, income_need, life_stage, is_islamic_compliant')
+            .eq('id', user.id)
+            .single()
+
+          if (data && !error) {
+            setUserProfile(data)
+            setIslamicOnly(data.is_islamic_compliant || false)
+          }
+        }
+      } catch (error) {
+        console.error('Error loading user profile:', error)
+      }
+    }
+
+    loadUserProfile()
+  }, [])
+
+  useEffect(() => {
+    const initializeProducts = async () => {
+      const storedRiskLevel = sessionStorage.getItem('riskLevel') as RiskLevel | null
+      const storedRiskScore = sessionStorage.getItem('riskScore')
+
+      setRiskLevel(storedRiskLevel || 'moderate')
+      setSelectedRiskLevels([storedRiskLevel || 'moderate'])
+
+      if (storedRiskScore) {
+        setRiskScore(parseInt(storedRiskScore))
+      }
+
+      const products = await loadProducts()
+      setAllProducts(products)
+      setLoading(false)
+    }
+
+    initializeProducts()
+  }, [])
+
+  useEffect(() => {
+    let filtered = allProducts
+
+    // Apply Islamic filter first
+    if (islamicOnly) {
+      filtered = filtered.filter(p => p.is_islamic_compliant === true)
+    }
+
+    if (selectedRiskLevels.length > 0) {
+      filtered = filtered.filter(p => selectedRiskLevels.includes(p.riskLevel as RiskLevel))
+    }
+
+    if (selectedType !== 'all') {
+      filtered = filtered.filter(p => p.type === selectedType)
+    }
+
+    filtered = filtered.filter(p =>
+      p.minimumInvestment >= minInvestment &&
+      p.minimumInvestment <= maxInvestment
+    )
+
+    setFilteredProducts(filtered)
+
+    // Get recommended products based on user profile tags
+    if (userProfile) {
+      getRecommendedProducts(filtered)
+    } else {
+      setRecommendedProducts([])
+    }
+
+    setCurrentPage(1)
+  }, [allProducts, selectedRiskLevels, selectedType, minInvestment, maxInvestment, islamicOnly, userProfile])
+
+  const getRecommendedProducts = async (products: ProductWithLogo[]) => {
+    if (!userProfile) {
+      setRecommendedProducts([])
+      return
+    }
+
+    try {
+      const profileTags = [
+        userProfile.age_group,
+        userProfile.experience_level,
+        userProfile.time_horizon,
+        userProfile.income_need,
+        userProfile.life_stage
+      ].filter(Boolean)
+
+      if (profileTags.length === 0) {
+        setRecommendedProducts([])
+        return
+      }
+
+      const { data: matchingProductIds, error } = await supabase
+        .from('product_tags')
+        .select('product_id, tags!inner(value)')
+        .in('tags.value', profileTags)
+
+      if (error) throw error
+
+      if (!matchingProductIds || matchingProductIds.length === 0) {
+        setRecommendedProducts([])
+        return
+      }
+
+      // Count tag matches for each product and collect matching tags
+      const productMatchCounts: Record<string, number> = {}
+      const productMatchingTags: Record<string, string[]> = {}
+      
+      matchingProductIds.forEach((item: any) => {
+        const productId = item.product_id
+        const tagValue = item.tags?.value
+        
+        productMatchCounts[productId] = (productMatchCounts[productId] || 0) + 1
+        
+        if (!productMatchingTags[productId]) {
+          productMatchingTags[productId] = []
+        }
+        if (tagValue) {
+          productMatchingTags[productId].push(tagValue)
+        }
+      })
+
+      // Filter products that exist in filtered list and sort by match count
+      const recommended = products
+        .filter(p => productMatchCounts[p.id])
+        .map(p => ({
+          ...p,
+          matchCount: productMatchCounts[p.id],
+          matchingTags: productMatchingTags[p.id] || []
+        }))
+        .sort((a, b) => b.matchCount - a.matchCount)
+        .slice(0, 6)
+
+      setRecommendedProducts(recommended)
+    } catch (error) {
+      console.error('Error getting recommended products:', error)
+      setRecommendedProducts([])
+    }
+  }
+
+  useEffect(() => {
+    if (showModal && selectedProduct) {
+      setPerformanceData([])
+      handleFetchPerformanceData(selectedProduct.name, selectedProduct.product_code)
+    }
+  }, [showModal, selectedProduct])
+
+  const handleFetchPerformanceData = async (productName: string, productCode?: string) => {
+    setLoadingPerformance(true)
+    try {
+      const data = await fetchPerformanceData(productName, productCode)
+
+      if (data.length > 0) {
+        setPerformanceData(data)
+      } else if (selectedProduct) {
+        const simulated = generateSimulatedData(selectedProduct.riskLevel)
+        console.log('Generated simulated data:', simulated)
+        setPerformanceData(simulated)
+      }
+    } catch (error) {
+      console.log('Error fetching data, using simulated:', error)
+      if (selectedProduct) {
+        const simulated = generateSimulatedData(selectedProduct.riskLevel)
+        setPerformanceData(simulated)
+      }
+    } finally {
+      setLoadingPerformance(false)
+    }
+  }
+
+  const toggleProduct = (productId: string) => {
+    setSelectedProducts(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(productId)) {
+        newSet.delete(productId)
+      } else {
+        newSet.add(productId)
+      }
+      return newSet
+    })
+  }
+
+  const toggleRiskLevel = (level: RiskLevel) => {
+    setSelectedRiskLevels(prev =>
+      prev.includes(level)
+        ? prev.filter(l => l !== level)
+        : [...prev, level]
+    )
+  }
+
+  const clearFilters = () => {
+    setSelectedRiskLevels([])
+    setSelectedType('all')
+    setMinInvestment(0)
+    setMaxInvestment(100000)
+    setIslamicOnly(false)
+  }
+
+  const handleContinue = async () => {
+    if (selectedProducts.size === 0) {
+      alert('Please select at least one product to continue')
+      return
+    }
+
+    setSaving(true)
+    try {
+      await saveProductPackage(selectedProducts, allProducts, riskLevel)
+      router.push('/sign')
+    } catch (error) {
+      console.error('Error saving package:', error)
+      alert('There was an error saving your selections. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleViewDetails = (product: ProductWithLogo) => {
+    setSelectedProduct(product)
+    setShowModal(true)
+  }
+
+  const handleCloseModal = () => {
+    setShowModal(false)
+    setSelectedProduct(null)
+  }
+
+  const handleToggleModalSelection = () => {
+    if (selectedProduct) {
+      toggleProduct(selectedProduct.id)
+      setShowModal(false)
+    }
+  }
+
+  // Pagination
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage)
+  const paginatedProducts = filteredProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  )
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your personalized recommendations...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 py-12 px-4">
+      <div className="container mx-auto max-w-7xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Investment Products</h1>
+          
+          {/* User Profile Status Banner */}
+          {userProfile && (
+            <div className="mb-6 max-w-3xl mx-auto">
+              <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-4 shadow-sm">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <span className="text-green-800 font-semibold">Account Information</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+                  {userProfile.age_group && (
+                    <span className="bg-white px-3 py-1 rounded-full text-green-700 font-medium border border-green-200">
+                      {userProfile.age_group.replace('_', ' ')}
+                    </span>
+                  )}
+                  {userProfile.experience_level && (
+                    <span className="bg-white px-3 py-1 rounded-full text-green-700 font-medium border border-green-200">
+                      {userProfile.experience_level} investor
+                    </span>
+                  )}
+                  {userProfile.time_horizon && (
+                    <span className="bg-white px-3 py-1 rounded-full text-green-700 font-medium border border-green-200">
+                      {userProfile.time_horizon.replace('_', '-')} term
+                    </span>
+                  )}
+                  {userProfile.is_islamic_compliant && (
+                    <span className="bg-white px-3 py-1 rounded-full text-green-700 font-medium border border-green-200">
+                      ✓ Islamic Compliant
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-green-700 mt-2">
+                  We're matching products to your investment profile. Update your <a href="/profile" className="underline hover:text-green-800 font-semibold">profile</a> anytime.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {riskScore ? (
+            <>
+              <div className="flex items-center justify-center gap-4 mb-2">
+                <span className="text-gray-600">Your Risk Profile:</span>
+                <span className={`px-4 py-2 rounded-full font-semibold ${getRiskLevelColor(riskLevel || '')}`}>
+                  {getRiskLevelDisplay(riskLevel || '')}
+                </span>
+                <span className="text-gray-600">Score: {riskScore}/47</span>
+              </div>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Browse products curated for your risk profile, or adjust filters to explore other options.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-gray-600 max-w-2xl mx-auto mb-4">
+                Browse our investment products. Complete the <a href="/assessment" className="text-primary-600 underline hover:text-primary-700">risk assessment</a> to get personalized recommendations.
+              </p>
+            </>
+          )}
+        </div>
+
+        {/* Product Modal */}
+        {showModal && selectedProduct && (
+          <ProductModal
+            product={selectedProduct}
+            isSelected={selectedProducts.has(selectedProduct.id)}
+            performanceData={performanceData}
+            loadingPerformance={loadingPerformance}
+            onClose={handleCloseModal}
+            onToggleSelection={handleToggleModalSelection}
+          />
+        )}
+
+        <div className="grid lg:grid-cols-4 gap-6">
+          {/* Filters Sidebar */}
+          <div className="lg:col-span-1">
+            <ProductFilters
+              selectedRiskLevels={selectedRiskLevels}
+              selectedType={selectedType}
+              minInvestment={minInvestment}
+              maxInvestment={maxInvestment}
+              islamicOnly={islamicOnly}
+              filteredCount={filteredProducts.length}
+              onToggleRiskLevel={toggleRiskLevel}
+              onTypeChange={setSelectedType}
+              onMinInvestmentChange={setMinInvestment}
+              onMaxInvestmentChange={setMaxInvestment}
+              onIslamicOnlyChange={setIslamicOnly}
+              onClearFilters={clearFilters}
+            />
+          </div>
+
+          {/* Products Grid */}
+          <div className="lg:col-span-3">
+            {/* Recommended Products Section */}
+            {recommendedProducts.length > 0 && showRecommended && (
+              <div className="mb-8">
+                <div className="mb-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                      <svg className="w-6 h-6 text-primary-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                      Recommended for You
+                    </h2>
+                    <button
+                      onClick={() => setShowRecommended(false)}
+                      className="text-gray-500 hover:text-gray-700 text-sm"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-sm text-blue-800 font-medium mb-2">Matching based on your profile tags:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {userProfile?.age_group && (
+                        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full border border-blue-300">
+                          Age: {userProfile.age_group.replace('_', ' ')}
+                        </span>
+                      )}
+                      {userProfile?.experience_level && (
+                        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full border border-blue-300">
+                          Experience: {userProfile.experience_level}
+                        </span>
+                      )}
+                      {userProfile?.time_horizon && (
+                        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full border border-blue-300">
+                          Timeline: {userProfile.time_horizon.replace('_', '-')} term
+                        </span>
+                      )}
+                      {userProfile?.income_need && (
+                        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full border border-blue-300">
+                          Income: {userProfile.income_need.replace('_', ' ')}
+                        </span>
+                      )}
+                      {userProfile?.life_stage && (
+                        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full border border-blue-300">
+                          Stage: {userProfile.life_stage.replace('_', ' ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid md:grid-cols-2 gap-6">
+                  {recommendedProducts.map((product) => (
+                    <div key={product.id} className="relative">
+                      <div className="absolute -top-2 -right-2 z-10 bg-gradient-to-r from-primary-600 to-primary-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+                        {product.matchCount || 0} Match{(product.matchCount || 0) > 1 ? 'es' : ''}
+                      </div>
+                      <div className="h-full">
+                        <ProductCard
+                          product={product}
+                          isSelected={selectedProducts.has(product.id)}
+                          onToggleSelection={toggleProduct}
+                          onViewDetails={handleViewDetails}
+                        />
+                        {product.matchingTags && product.matchingTags.length > 0 && (
+                          <div className="mt-2 bg-green-50 border border-green-200 rounded-lg p-2">
+                            <p className="text-xs text-green-700 font-semibold mb-1">Matched Tags:</p>
+                            <div className="flex flex-wrap gap-1">
+                              {product.matchingTags.map((tag, idx) => (
+                                <span key={idx} className="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full border border-green-300">
+                                  {tag.replace('_', ' ')}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* All Products Section */}
+            {paginatedProducts.length > 0 ? (
+              <>
+                <div className="mb-4">
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    {recommendedProducts.length > 0 ? 'All Products' : 'Products'}
+                  </h2>
+                  {!showRecommended && recommendedProducts.length > 0 && (
+                    <button
+                      onClick={() => setShowRecommended(true)}
+                      className="text-primary-600 hover:text-primary-700 text-sm font-semibold"
+                    >
+                      Show Recommendations
+                    </button>
+                  )}
+                </div>
+                <div className="grid md:grid-cols-2 gap-6 mb-8">
+                  {paginatedProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      isSelected={selectedProducts.has(product.id)}
+                      onToggleSelection={toggleProduct}
+                      onViewDetails={handleViewDetails}
+                    />
+                  ))}
+                </div>
+
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
+              </>
+            ) : (
+              <div className="bg-white p-12 rounded-lg shadow-lg text-center">
+                <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">No products found</h3>
+                <p className="text-gray-600 mb-4">Try adjusting your filters to see more products</p>
+                <button
+                  onClick={clearFilters}
+                  className="bg-primary-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
+
+            <SelectedProductsSummary
+              selectedProducts={selectedProducts}
+              allProducts={allProducts}
+              saving={saving}
+              onContinue={handleContinue}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
