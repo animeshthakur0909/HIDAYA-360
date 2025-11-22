@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 
@@ -71,9 +72,16 @@ export default function LandingPage() {
       {/* Hero Section */}
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold text-gray-900 mb-4">
-            InAIA Financial
-          </h1>
+          <div className="flex justify-center mb-6">
+            <Image 
+              src="/logo.png" 
+              alt="InAIA Financial" 
+              width={300} 
+              height={100} 
+              className="h-24 w-auto"
+              priority
+            />
+          </div>
           <p className="text-xl text-gray-700 mb-2">
             Smart Investment Planning Powered by AI
           </p>

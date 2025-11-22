@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 
@@ -50,8 +51,15 @@ export default function Navigation() {
     <>
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b shadow-sm">
         <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between">
-          <Link href="/" className="font-semibold text-lg tracking-tight hover:text-primary-600 transition-colors">
-            InAIA Financial
+          <Link href="/" className="flex items-center gap-2">
+            <Image 
+              src="/logo.png" 
+              alt="InAIA Financial" 
+              width={120} 
+              height={40} 
+              className="h-8 w-auto"
+              priority
+            />
           </Link>
           <nav aria-label="Main" className="flex gap-6 items-center text-sm font-medium">
             <Link 

@@ -1,8 +1,10 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 
 type AssetClass = 'Stocks' | 'ETFs' | 'Bonds' | 'CryptoNFTs' | 'Options' | 'Metals' | 'Gold' | 'ESG' | 'REITs' | 'HedgeFunds' | 'FX'
+
+type ChartMode = 'recommended' | 'custom'
 
 const ASSET_COLORS: Record<AssetClass, string> = {
   Stocks: '#3B82F6', // blue-500
@@ -65,54 +67,50 @@ interface AllocationPieChartProps {
 }
 
 export function AllocationPieChart({ riskLevel, timeHorizon, incomeNeed, lifeStage }: AllocationPieChartProps) {
-  const allocation = useMemo(() => {
-    const counts: Record<AssetClass, number> = {
-      Stocks: 0, ETFs: 0, Bonds: 0, CryptoNFTs: 0, Options: 0, Metals: 0, Gold: 0, ESG: 0, REITs: 0, HedgeFunds: 0, FX: 0
-    }
-    let validInputs = 0
+  const [chartMode, setChartMode] = useState<ChartMode>('recommended')
+  const [selectedDimension, setSelectedDimension] = useState<'risk' | 'time' | 'income' | 'life'>('risk')
 
-    if (riskLevel && ALLOCATION_TABLE.risk[riskLevel as keyof typeof ALLOCATION_TABLE.risk]) {
-      const riskAlloc = ALLOCATION_TABLE.risk[riskLevel as keyof typeof ALLOCATION_TABLE.risk]
-      Object.keys(riskAlloc).forEach(key => {
-        counts[key as AssetClass] += riskAlloc[key as AssetClass]
-      })
-      validInputs++
-    }
+  const recommendedAllocation = useMemo(() => {
+    let allocation: Record<AssetClass, number> | null = null
 
-    if (timeHorizon && ALLOCATION_TABLE.time[timeHorizon as keyof typeof ALLOCATION_TABLE.time]) {
-      const timeAlloc = ALLOCATION_TABLE.time[timeHorizon as keyof typeof ALLOCATION_TABLE.time]
-      Object.keys(timeAlloc).forEach(key => {
-        counts[key as AssetClass] += timeAlloc[key as AssetClass]
-      })
-      validInputs++
-    }
-
-    if (incomeNeed && ALLOCATION_TABLE.income[incomeNeed as keyof typeof ALLOCATION_TABLE.income]) {
-      const incomeAlloc = ALLOCATION_TABLE.income[incomeNeed as keyof typeof ALLOCATION_TABLE.income]
-      Object.keys(incomeAlloc).forEach(key => {
-        counts[key as AssetClass] += incomeAlloc[key as AssetClass]
-      })
-      validInputs++
-    }
-
-    if (lifeStage && ALLOCATION_TABLE.life[lifeStage as keyof typeof ALLOCATION_TABLE.life]) {
-      const lifeAlloc = ALLOCATION_TABLE.life[lifeStage as keyof typeof ALLOCATION_TABLE.life]
-      Object.keys(lifeAlloc).forEach(key => {
-        counts[key as AssetClass] += lifeAlloc[key as AssetClass]
-      })
-      validInputs++
+    // Select allocation based on the chosen dimension
+    switch (selectedDimension) {
+      case 'risk':
+        if (riskLevel && ALLOCATION_TABLE.risk[riskLevel as keyof typeof ALLOCATION_TABLE.risk]) {
+          allocation = ALLOCATION_TABLE.risk[riskLevel as keyof typeof ALLOCATION_TABLE.risk]
+        }
+        break
+      case 'time':
+        if (timeHorizon && ALLOCATION_TABLE.time[timeHorizon as keyof typeof ALLOCATION_TABLE.time]) {
+          allocation = ALLOCATION_TABLE.time[timeHorizon as keyof typeof ALLOCATION_TABLE.time]
+        }
+        break
+      case 'income':
+        if (incomeNeed && ALLOCATION_TABLE.income[incomeNeed as keyof typeof ALLOCATION_TABLE.income]) {
+          allocation = ALLOCATION_TABLE.income[incomeNeed as keyof typeof ALLOCATION_TABLE.income]
+        }
+        break
+      case 'life':
+        if (lifeStage && ALLOCATION_TABLE.life[lifeStage as keyof typeof ALLOCATION_TABLE.life]) {
+          allocation = ALLOCATION_TABLE.life[lifeStage as keyof typeof ALLOCATION_TABLE.life]
+        }
+        break
     }
 
-    if (validInputs === 0) return []
+    if (!allocation) return []
 
-    return Object.entries(counts)
+    return Object.entries(allocation)
       .map(([key, value]) => ({
         name: key as AssetClass,
-        value: value / validInputs
+        value: value
       }))
       .filter(item => item.value > 0)
       .sort((a, b) => b.value - a.value)
-  }, [riskLevel, timeHorizon, incomeNeed, lifeStage])
+  }, [selectedDimension, riskLevel, timeHorizon, incomeNeed, lifeStage])
+
+  const allocation = useMemo(() => {
+    return recommendedAllocation
+  }, [recommendedAllocation])
 
   if (allocation.length === 0) {
     return <div className="text-center text-gray-500">Insufficient data for allocation chart</div>
@@ -148,7 +146,64 @@ export function AllocationPieChart({ riskLevel, timeHorizon, incomeNeed, lifeSta
   })
 
   return (
-    <div className="flex flex-col md:flex-row items-center justify-center gap-8 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+    <div className="flex flex-col gap-6 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+      {/* Radio buttons for dimension selection */}
+      <div className="flex flex-wrap gap-4 items-center justify-center">
+        {riskLevel && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="dimension"
+              value="risk"
+              checked={selectedDimension === 'risk'}
+              onChange={(e) => setSelectedDimension(e.target.value as 'risk' | 'time' | 'income' | 'life')}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm font-medium text-gray-700">Risk Tolerance</span>
+          </label>
+        )}
+        {timeHorizon && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="dimension"
+              value="time"
+              checked={selectedDimension === 'time'}
+              onChange={(e) => setSelectedDimension(e.target.value as 'risk' | 'time' | 'income' | 'life')}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm font-medium text-gray-700">Time Horizon</span>
+          </label>
+        )}
+        {incomeNeed && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="dimension"
+              value="income"
+              checked={selectedDimension === 'income'}
+              onChange={(e) => setSelectedDimension(e.target.value as 'risk' | 'time' | 'income' | 'life')}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm font-medium text-gray-700">Income Need</span>
+          </label>
+        )}
+        {lifeStage && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="dimension"
+              value="life"
+              checked={selectedDimension === 'life'}
+              onChange={(e) => setSelectedDimension(e.target.value as 'risk' | 'time' | 'income' | 'life')}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm font-medium text-gray-700">Life Stage</span>
+          </label>
+        )}
+      </div>
+
+      <div className="flex flex-col md:flex-row items-center justify-center gap-8">
       <div className="relative w-64 h-64">
         <svg viewBox="-1.1 -1.1 2.2 2.2" className="w-full h-full transform -rotate-90">
           {paths.map((slice, i) => (
@@ -164,20 +219,23 @@ export function AllocationPieChart({ riskLevel, timeHorizon, incomeNeed, lifeSta
       </div>
       
       <div className="flex flex-col gap-2 min-w-[200px]">
-        <h3 className="font-semibold text-gray-900 mb-2">Recommended Allocation</h3>
-        {allocation.map((item) => (
-          <div key={item.name} className="flex items-center justify-between text-sm">
-            <div className="flex items-center gap-2">
+        <h3 className="font-semibold text-gray-900 mb-2">Asset Allocation</h3>
+        {(Object.keys(ASSET_LABELS) as AssetClass[]).map((assetClass) => (
+          <div key={assetClass} className="flex items-center justify-between text-sm gap-4">
+            <div className="flex items-center gap-2 flex-1">
               <div 
-                className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: ASSET_COLORS[item.name] }}
+                className="w-3 h-3 rounded-full flex-shrink-0" 
+                style={{ backgroundColor: ASSET_COLORS[assetClass] }}
               />
-              <span className="text-gray-600">{ASSET_LABELS[item.name]}</span>
+              <span className="text-gray-600 text-xs">{ASSET_LABELS[assetClass]}</span>
             </div>
-            <span className="font-medium text-gray-900">{item.value.toFixed(1)}%</span>
+            <span className="font-medium text-gray-900 w-16 text-right">
+              {(allocation.find(a => a.name === assetClass)?.value || 0).toFixed(1)}%
+            </span>
           </div>
         ))}
       </div>
     </div>
+  </div>
   )
 }

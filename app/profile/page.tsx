@@ -6,6 +6,32 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
 
+const RISK_OPTIONS = [
+  { value: 'high', label: 'Ultra-Aggressive (High Tolerance)' },
+  { value: 'above-average', label: 'Aggressive (Above-Average)' },
+  { value: 'moderate', label: 'Moderate (Average)' },
+  { value: 'below-average', label: 'Conservative (Below-Average)' },
+  { value: 'low', label: 'Ultra-Conservative (Low Tolerance)' }
+]
+
+const TIME_HORIZON_OPTIONS = [
+  { value: 'SHORT_TERM', label: '0-24 months' },
+  { value: 'MEDIUM_TERM', label: '3-7 years' },
+  { value: 'LONG_TERM', label: '8+ years' }
+]
+
+const INCOME_NEED_OPTIONS = [
+  { value: 'HNWI', label: 'HNWI' },
+  { value: 'MODERATE_INCOME', label: 'Moderate Income' },
+  { value: 'LOW_ZERO_INCOME', label: 'Low/Zero Income' }
+]
+
+const LIFE_STAGE_OPTIONS = [
+  { value: 'EARLY_CAREER', label: 'Early Career' },
+  { value: 'MID_CAREER', label: 'Mid Career' },
+  { value: 'RETIRING', label: 'Retiring' }
+]
+
 export default function ProfilePage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -506,7 +532,30 @@ export default function ProfilePage() {
                     </div>
                     Investment Profile
                   </h3>
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {/* Risk Profile - Added based on .md file */}
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Risk Profile (Simulation)</label>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {RISK_OPTIONS.map((option) => (
+                          <label key={option.value} className={`
+                            flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all
+                            ${riskLevel === option.value ? 'bg-primary-50 border-primary-500 ring-1 ring-primary-500' : 'bg-white border-gray-200 hover:border-primary-200'}
+                          `}>
+                            <input
+                              type="radio"
+                              name="risk_level"
+                              value={option.value}
+                              checked={riskLevel === option.value}
+                              onChange={(e) => setRiskLevel(e.target.value)}
+                              className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">Age Group</label>
                       <select
@@ -535,46 +584,70 @@ export default function ProfilePage() {
                       </select>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Investment Time Horizon</label>
-                      <select
-                        value={profile.time_horizon}
-                        onChange={(e) => handleChange('time_horizon', e.target.value)}
-                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-white"
-                      >
-                        <option value="">Select time horizon</option>
-                        <option value="SHORT_TERM">⏱️ Short-Term (0-24 months)</option>
-                        <option value="MEDIUM_TERM">📅 Medium-Term (3-7 years)</option>
-                        <option value="LONG_TERM">📆 Long-Term (8+ years)</option>
-                      </select>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Investment Time Horizon</label>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        {TIME_HORIZON_OPTIONS.map((option) => (
+                          <label key={option.value} className={`
+                            flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all
+                            ${profile.time_horizon === option.value ? 'bg-primary-50 border-primary-500 ring-1 ring-primary-500' : 'bg-white border-gray-200 hover:border-primary-200'}
+                          `}>
+                            <input
+                              type="radio"
+                              name="time_horizon"
+                              value={option.value}
+                              checked={profile.time_horizon === option.value}
+                              onChange={(e) => handleChange('time_horizon', e.target.value)}
+                              className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Income Level</label>
-                      <select
-                        value={profile.income_need}
-                        onChange={(e) => handleChange('income_need', e.target.value)}
-                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-white"
-                      >
-                        <option value="">Select income level</option>
-                        <option value="HNWI">💎 High Net Worth Individual</option>
-                        <option value="MODERATE_INCOME">💰 Moderate Income</option>
-                        <option value="LOW_ZERO_INCOME">📊 Low/Zero Income</option>
-                      </select>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Income Level</label>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        {INCOME_NEED_OPTIONS.map((option) => (
+                          <label key={option.value} className={`
+                            flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all
+                            ${profile.income_need === option.value ? 'bg-primary-50 border-primary-500 ring-1 ring-primary-500' : 'bg-white border-gray-200 hover:border-primary-200'}
+                          `}>
+                            <input
+                              type="radio"
+                              name="income_need"
+                              value={option.value}
+                              checked={profile.income_need === option.value}
+                              onChange={(e) => handleChange('income_need', e.target.value)}
+                              className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Life Stage</label>
-                      <select
-                        value={profile.life_stage}
-                        onChange={(e) => handleChange('life_stage', e.target.value)}
-                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all bg-white"
-                      >
-                        <option value="">Select life stage</option>
-                        <option value="EARLY_CAREER">🚀 Early Career</option>
-                        <option value="MID_CAREER">🎯 Mid Career</option>
-                        <option value="RETIRING">🌅 Retiring</option>
-                      </select>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Life Stage</label>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        {LIFE_STAGE_OPTIONS.map((option) => (
+                          <label key={option.value} className={`
+                            flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all
+                            ${profile.life_stage === option.value ? 'bg-primary-50 border-primary-500 ring-1 ring-primary-500' : 'bg-white border-gray-200 hover:border-primary-200'}
+                          `}>
+                            <input
+                              type="radio"
+                              name="life_stage"
+                              value={option.value}
+                              checked={profile.life_stage === option.value}
+                              onChange={(e) => handleChange('life_stage', e.target.value)}
+                              className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>

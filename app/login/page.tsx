@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { supabase } from '@/lib/supabase/client'
 
 export default function LoginPage() {
@@ -124,6 +125,16 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex items-center justify-center py-12 px-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
+          <div className="flex justify-center mb-6">
+            <Image 
+              src="/logo.png" 
+              alt="InAIA Financial" 
+              width={200} 
+              height={60} 
+              className="h-16 w-auto"
+              priority
+            />
+          </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
             {isLogin ? 'Welcome Back' : 'Get Started'}
           </h1>
